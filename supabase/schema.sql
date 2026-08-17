@@ -76,8 +76,12 @@ create table if not exists public.rooms (
   -- announcements) or already access-controlled at read time by authorize.ts
   -- (lastPoliceResult is only ever forwarded to the police group's private
   -- channel — storing it here does not, by itself, expose it to anyone).
-  pending_hulgaich_target uuid references public.players (id) on delete set null,
-  pending_doctor_target   uuid references public.players (id) on delete set null,
+  -- No inline `references public.players` here on purpose: rooms and players
+  -- reference each other (players.room_id -> rooms.id), so one of the two FKs
+  -- has to be added after both tables exist. See the ALTER TABLE right after
+  -- the players table below.
+  pending_hulgaich_target uuid,
+  pending_doctor_target   uuid,
   last_night_result       jsonb,
   last_police_result      jsonb,
   last_vote_result        jsonb,
@@ -115,6 +119,18 @@ create index if not exists idx_players_room on public.players (room_id);
 -- unique expression index instead.
 create unique index if not exists idx_players_room_name_ci
   on public.players (room_id, lower(display_name));
+
+-- Now that public.players exists, add back the two rooms -> players foreign
+-- keys deferred from the rooms table definition above (see comment there).
+alter table public.rooms drop constraint if exists rooms_pending_hulgaich_target_fkey;
+alter table public.rooms
+  add constraint rooms_pending_hulgaich_target_fkey
+  foreign key (pending_hulgaich_target) references public.players (id) on delete set null;
+
+alter table public.rooms drop constraint if exists rooms_pending_doctor_target_fkey;
+alter table public.rooms
+  add constraint rooms_pending_doctor_target_fkey
+  foreign key (pending_doctor_target) references public.players (id) on delete set null;
 
 -- ------------------------------------------------------------------
 -- player_roles — SECRET. Never exposed via any client-readable policy.
