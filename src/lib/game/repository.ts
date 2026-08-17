@@ -255,17 +255,26 @@ export async function persistRoomState(state: RoomState): Promise<void> {
     .eq("id", state.id);
   if (roomErr) throw new Error(roomErr.message);
 
+  // Plain per-row UPDATE, not .upsert(): every player row here is guaranteed
+  // to already exist (rows are only ever created by upsertPlayerForUser, in
+  // the join/create routes, before addPlayer() puts them into RoomState).
+  // .upsert() compiles to `INSERT ... ON CONFLICT (id) DO UPDATE`, and
+  // Postgres validates NOT NULL constraints (room_id, user_id, display_name)
+  // on the proposed INSERT row *before* it even checks for a conflict — so
+  // an upsert that only supplies the mutable columns fails every time, even
+  // though the conflicting row already has those columns filled in. A plain
+  // UPDATE only ever touches the columns we name, so it can't hit that.
   if (state.players.length > 0) {
-    const { error: playersErr } = await supabase.from("players").upsert(
-      state.players.map((p) => ({
-        id: p.id,
-        is_alive: p.isAlive,
-        is_ready: p.isReady,
-        revealed_role: p.revealedRole,
-      })),
-      { onConflict: "id" }
+    const results = await Promise.all(
+      state.players.map((p) =>
+        supabase
+          .from("players")
+          .update({ is_alive: p.isAlive, is_ready: p.isReady, revealed_role: p.revealedRole })
+          .eq("id", p.id)
+      )
     );
-    if (playersErr) throw new Error(playersErr.message);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) throw new Error(failed.error.message);
   }
 
   // Roles: full delete + reinsert for this room keeps this dead simple and correct

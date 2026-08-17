@@ -44,7 +44,7 @@ export default function CreateGamePage() {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleCreate()}
           maxLength={24}
-          placeholder="Энхтүшиг"
+          placeholder="Нэр"
           className="mafia-card px-5 py-4 text-lg text-center outline-none focus:border-[var(--accent)] border border-transparent transition-colors"
         />
         {error && <p className="text-[var(--danger)] text-sm text-center">{error}</p>}

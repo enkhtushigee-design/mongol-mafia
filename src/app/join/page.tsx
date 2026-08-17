@@ -63,7 +63,7 @@ export default function JoinGamePage() {
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleJoin()}
             maxLength={24}
-            placeholder="Бат"
+            placeholder="Нэр"
             className="mafia-card w-full mt-1 px-5 py-4 text-lg text-center outline-none focus:border-[var(--accent)] border border-transparent transition-colors"
           />
         </div>
