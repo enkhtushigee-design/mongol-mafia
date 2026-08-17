@@ -100,6 +100,35 @@ export function addPlayer(state: RoomState, player: EnginePlayer): RoomState {
   return { ...state, players: [...state.players, player] };
 }
 
+/**
+ * Voluntary "leave the room" before the game has actually started. Only
+ * allowed while status is still LOBBY (covers both the LOBBY and COUNTDOWN
+ * phases — startGame() is what flips status to IN_PROGRESS) — removing a
+ * player mid-game would invalidate the role-distribution counts and the
+ * win-condition math, and isn't something the spec asks for. A player who
+ * wants out after the game has started just stops participating; the API
+ * route enforces this and returns a clear error otherwise.
+ */
+export function removePlayer(state: RoomState, playerId: string): RoomState {
+  requirePlayer(state, playerId);
+  if (state.status !== "LOBBY") {
+    throw new GameEngineError(
+      "GAME_IN_PROGRESS",
+      "Тоглоом эхэлсэн тул одоо өрөөнөөс гарах боломжгүй."
+    );
+  }
+  const players = state.players.filter((p) => p.id !== playerId);
+  return {
+    ...state,
+    players,
+    // If the countdown was running on the strength of everyone being ready,
+    // losing a player invalidates that — fall back to a plain lobby so the
+    // remaining players see an accurate ready count instead of a stale timer.
+    phase: "LOBBY",
+    phaseEndsAt: null,
+  };
+}
+
 export function setPlayerReady(state: RoomState, playerId: string, ready: boolean): RoomState {
   requirePlayer(state, playerId);
   return {

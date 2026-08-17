@@ -36,7 +36,17 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     chooseJokerGroup,
     castVote,
     playAgain,
+    leaveRoom,
   } = room;
+
+  async function handleLeaveLobby() {
+    try {
+      await leaveRoom();
+    } catch {
+      return; // error is already surfaced via room.error; stay on the page
+    }
+    router.push("/");
+  }
 
   if (loading) {
     return <CenteredMessage emoji="🎭" title="Холбогдож байна..." />;
@@ -86,6 +96,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         castVote={castVote}
         playAgain={playAgain}
         onLeave={() => router.push("/")}
+        onLeaveLobby={handleLeaveLobby}
       />
     </div>
   );
@@ -139,6 +150,7 @@ type PhaseRouterProps = Pick<
   | "playAgain"
 > & {
   onLeave: () => void;
+  onLeaveLobby: () => void | Promise<void>;
   publicView: NonNullable<RoomHookResult["publicView"]>;
   privateView: NonNullable<RoomHookResult["privateView"]>;
   you: string;
@@ -218,7 +230,7 @@ function PhaseRouter(props: PhaseRouterProps) {
 // ---------------------------------------------------------------------------
 
 function LobbyScreen(props: PhaseRouterProps) {
-  const { publicView, privateView, you, busy, setReady } = props;
+  const { publicView, privateView, you, busy, setReady, onLeaveLobby } = props;
   const me = publicView.players.find((p) => p.id === you);
   const readyCount = publicView.players.filter((p) => p.isReady).length;
 
@@ -252,6 +264,9 @@ function LobbyScreen(props: PhaseRouterProps) {
         className={me?.isReady ? "btn-secondary text-lg" : "btn-primary text-lg"}
       >
         {me?.isReady ? "БЭЛЭН ✓ (цуцлах)" : "БЭЛЭН"}
+      </button>
+      <button onClick={onLeaveLobby} disabled={busy} className="text-center text-muted text-sm underline">
+        Өрөөнөөс гарах
       </button>
       {privateView.role === null && <p className="text-center text-muted-2 text-xs">Хамгийн ихдээ 20 тоглогч.</p>}
     </main>

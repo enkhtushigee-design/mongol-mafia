@@ -177,6 +177,23 @@ export function useRoom(code: string) {
     [code, runAction]
   );
 
+  // Not routed through runAction/applyPayload: the response here has no
+  // `you`/`private` (there's no "own view" for a player who just removed
+  // themselves) — the caller navigates away on success instead of rendering
+  // anything further.
+  const leaveRoom = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiPost<{ left: boolean }>(`/api/rooms/${code}/leave`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Алдаа гарлаа. Дахин оролдоно уу.");
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  }, [code]);
+
   return {
     you,
     publicView,
@@ -192,5 +209,6 @@ export function useRoom(code: string) {
     chooseJokerGroup,
     castVote,
     playAgain,
+    leaveRoom,
   };
 }

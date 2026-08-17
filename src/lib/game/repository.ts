@@ -59,6 +59,18 @@ export async function upsertPlayerForUser(
   return { id: data.id, displayName: data.display_name, alreadyExisted: false };
 }
 
+/**
+ * Hard-deletes a player row (used only for the pre-game "leave room" flow —
+ * see engine.ts's removePlayer, which already refuses this once status is
+ * no longer LOBBY). ON DELETE CASCADE on player_roles/night_actions/votes
+ * in schema.sql cleans up anything else keyed to this player automatically.
+ */
+export async function deletePlayerRow(playerId: string): Promise<void> {
+  const supabase = getServiceSupabase();
+  const { error } = await supabase.from("players").delete().eq("id", playerId);
+  if (error) throw new Error(error.message);
+}
+
 export async function findPlayerIdForUser(roomId: string, userId: string): Promise<string | null> {
   const supabase = getServiceSupabase();
   const { data } = await supabase

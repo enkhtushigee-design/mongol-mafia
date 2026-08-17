@@ -3,6 +3,7 @@ import {
   addPlayer,
   assertCanJoinRoom,
   isReadyToStart,
+  removePlayer,
   setPlayerConnected,
   setPlayerReady,
   startCountdown,
@@ -66,5 +67,31 @@ describe("lobby", () => {
     expect(state.players).toHaveLength(1);
     expect(state.players[0].isReady).toBe(false);
     expect(state.players[0].role).toBeNull();
+  });
+
+  it("removePlayer removes them from the lobby", () => {
+    const state = removePlayer(makeRoomWithPlayers(5), "p2");
+    expect(state.players).toHaveLength(4);
+    expect(state.players.find((p) => p.id === "p2")).toBeUndefined();
+  });
+
+  it("removePlayer during COUNTDOWN falls back to LOBBY instead of leaving a stale timer", () => {
+    let state = startCountdown(makeRoomWithPlayers(5, true), NOW);
+    expect(state.phase).toBe("COUNTDOWN");
+    state = removePlayer(state, "p0");
+    expect(state.phase).toBe("LOBBY");
+    expect(state.phaseEndsAt).toBeNull();
+    expect(state.players).toHaveLength(4);
+  });
+
+  it("removePlayer refuses once the game has started", () => {
+    let state = makeRoomWithPlayers(5);
+    state = startGame(state, NOW);
+    expect(() => removePlayer(state, "p0")).toThrow(/эхэлсэн/);
+  });
+
+  it("removePlayer rejects an unknown player id", () => {
+    const state = makeRoomWithPlayers(5);
+    expect(() => removePlayer(state, "not-a-real-id")).toThrow(GameEngineError);
   });
 });
