@@ -104,11 +104,17 @@ create table if not exists public.players (
   revealed_role  text check (revealed_role in ('HULGAICH','POLICE','DOCTOR','CITIZEN','JOKER')),
   joined_at      timestamptz not null default now(),
   left_at        timestamptz,
-  unique (room_id, user_id),
-  unique (room_id, lower(display_name))
+  unique (room_id, user_id)
 );
 
 create index if not exists idx_players_room on public.players (room_id);
+
+-- Case-insensitive "name already taken in this room" check. Postgres doesn't
+-- allow an expression like lower(display_name) inside an inline UNIQUE(...)
+-- table constraint (only plain column names), so this has to be a separate
+-- unique expression index instead.
+create unique index if not exists idx_players_room_name_ci
+  on public.players (room_id, lower(display_name));
 
 -- ------------------------------------------------------------------
 -- player_roles — SECRET. Never exposed via any client-readable policy.
